@@ -14,6 +14,13 @@ PanSense is a perception-to-action pipeline for a cooking robot, built only from
                                                     [Decision layer] ─► WAIT / STIR / ADD / CHECK HEAT / STOP
 ```
 
+![PanSense demo on a held-out stir-fry clip](docs/demo.gif)
+
+*Held-out stir-fry clip: the progress models were refit on the other 88 clips first. Green outlines are the
+segmenter's food mask, the colour overlay is the per-patch doneness map, and the panel shows progress and the
+action with its reason. Public videos aren't a fixed robot camera: here the segmenter also outlines the
+ingredient bowls beside the pan.*
+
 ## What's in it
 
 **Stage 1 — Ingredient segmentation, distilled from foundation models.**
