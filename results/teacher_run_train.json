@@ -1,0 +1,8 @@
+{
+  "split": "train",
+  "images": 2000,
+  "labelled_now": 1950,
+  "boxes": 11742,
+  "sec_per_image": 1.1880307464110547,
+  "device": "cuda"
+}

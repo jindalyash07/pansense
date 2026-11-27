@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+data/*
+!data/videos/
+data/videos/*
+!data/videos/manifest.csv
+runs/
+*.pt
+*.onnx
+results/*.mp4
+results/*_log.json

@@ -1,0 +1,92 @@
+# PanSense configuration. Paths are relative to the repo root.
+seed: 42
+device: auto            # auto | cuda | cpu
+data_dir: data
+runs_dir: runs
+results_dir: results
+
+# ---------------- Stage 1: ingredient segmentation ----------------
+seg:
+  hf_dataset: EduardoPacheco/FoodSeg103
+  # Same image subset is used for the GT student and the pseudo-label student,
+  # so the comparison isolates label quality. Raise if you have time.
+  train_subset: 2000
+  val_subset: 600          # GT val images used for teacher eval + student eval
+  min_component_px: 64     # drop tiny mask fragments when converting to polygons
+  teacher:
+    detector: IDEA-Research/grounding-dino-tiny
+    segmenter: facebook/sam-vit-base
+    box_threshold: 0.30
+    text_threshold: 0.25
+    max_boxes_per_class: 4
+    refine:                # v2 pass (python -m pansense.seg.teacher --refine)
+      missing_box_threshold: 0.20
+      max_boxes_missing: 2
+      food_fill: true
+      food_box_threshold: 0.25
+      max_food_boxes: 4
+  student:
+    model: yolo11n-seg.pt  # falls back to yolov8n-seg.pt if unavailable
+    imgsz: 512
+    epochs: 40
+    batch: 8               # RTX 3050 4 GB: 8 at 512 fits; drop to 4 if OOM
+    workers: 2
+    patience: 15
+
+# ---------------- Stage 2: doneness from video ----------------
+video:
+  per_query: 6             # videos downloaded per search query (more queries per dish)
+  min_duration_s: 45
+  max_duration_s: 900
+  max_height: 480
+  fps: 2                   # frames sampled per second for training
+  min_food_coverage: 0.08  # drop frames where the student sees little food (cuts, faces)
+  dishes:
+    caramelized_onions:
+      queries: ["caramelizing onions timelapse overhead", "caramelized onions in pan top view",
+                "onions browning in pan time lapse", "frying onions until golden overhead no talking"]
+    fried_egg:
+      queries: ["fried egg in pan top view timelapse", "sunny side up egg cooking overhead",
+                "frying an egg in a pan real time top down", "egg frying skillet close up no talking"]
+    pancakes:
+      queries: ["pancake cooking in pan top view", "pancake timelapse overhead pan",
+                "pancake bubbles flip top down real time", "making pancakes griddle overhead no talking"]
+    stir_fry_vegetables:
+      queries: ["vegetable stir fry overhead pan timelapse", "stir fry vegetables top view no talking",
+                "wok vegetables stir fry asmr overhead", "sauteed vegetables pan top down"]
+    scrambled_eggs:
+      queries: ["scrambled eggs in pan overhead no talking", "scrambled eggs asmr top down",
+                "how to make scrambled eggs pan view", "soft scrambled eggs cooking close up"]
+    sauteed_mushrooms:
+      queries: ["sauteed mushrooms in pan overhead", "browning mushrooms in skillet no talking",
+                "mushrooms sauteing time lapse", "pan fried mushrooms asmr"]
+    pan_fried_potatoes:
+      queries: ["pan fried potatoes skillet overhead", "crispy fried potatoes in pan no talking",
+                "hash browns cooking in pan top view", "frying potatoes time lapse pan"]
+features:
+  backbone: facebook/dinov2-small
+  img_size: 224            # 16x16 patch grid with patch size 14
+
+progress:
+  states: [raw, cooking, done]
+  state_edges: [0.33, 0.80]   # progress thresholds between states
+  temporal_window: 8          # frames fed to the temporal head
+  epochs: 60
+  lr: 0.001
+  rank_weight: 0.5            # weight of the pairwise ordering loss
+
+# ---------------- Stage 3: decision layer ----------------
+policy:
+  ema_alpha: 0.3
+  done_threshold: 0.85
+  stir_unevenness: 0.18       # absolute floor on std of patch-level progress over food pixels
+  stir_ratio: 1.4             # ...and must exceed 1.4x this camera's running median unevenness
+  stir_warmup_frames: 10
+  stir_cooldown_s: 30
+  stall_window_s: 45          # CHECK HEAT if progress gains < stall_min_gain over this window
+  stall_min_gain: 0.03
+  stall_cooldown_s: 30
+  stall_warmup_s: 60
+  recipe:                     # add-ingredient cues, by progress
+    - {at: 0.45, action: "ADD salt"}
+    - {at: 0.70, action: "ADD next ingredient"}

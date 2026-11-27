@@ -1,0 +1,11 @@
+{
+  "split": "train",
+  "images": 2000,
+  "labelled_now": 1950,
+  "sec_per_image": 1.4847340964048337,
+  "device": "cuda",
+  "missing_before": 1351,
+  "recovered": 1219,
+  "food_fill_px": 12202386,
+  "images_touched": 902
+}
