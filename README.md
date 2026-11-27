@@ -52,6 +52,9 @@ What I learned building it:
   0.5×–2× (better on 58–77 of 89 videos per speed, bootstrap P > 0.99), including normal speed
   (error 0.207 → 0.166). On the earlier 30-clip set the normal-speed gap was not significant; tripling
   the data resolved it.
+* **A bigger backbone doesn't help.** DINOv2-base (86M) vs small (22M), same pipeline: base is marginally
+  better on unseen videos of known dishes (MAE 0.150 vs 0.153) but worse on unseen dishes (0.172 vs 0.166),
+  at roughly twice the latency. The robot keeps DINOv2-small.
 * Every number carries a **95% bootstrap interval over videos**, and key claims are **paired tests**
   on the same held-out videos, so small gaps aren't over-read.
 * A linear probe on (patch − reference) gives a **doneness heatmap** whose food-weighted mean equals the
